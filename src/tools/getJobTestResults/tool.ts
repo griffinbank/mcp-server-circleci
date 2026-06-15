@@ -10,28 +10,23 @@ export const getJobTestResultsTool = {
     - When asked "are tests passing in CI?" or similar questions about test status
     - When asked to "fix failed tests in CI" or help with CI test failures
     - Use this tool to check if tests are passing in CircleCI and identify failed tests
-    
+
     Common use cases:
     - Get test metadata for a specific job
     - Get test metadata for all jobs in a project
     - Get test metadata for a specific branch
     - Get test metadata for a specific pipeline
     - Get test metadata for a specific workflow
-    - Get test metadata for a specific job
 
-    CRITICAL REQUIREMENTS:
-    1. Truncation Handling (HIGHEST PRIORITY):
-       - ALWAYS check for <MCPTruncationWarning> in the output
-       - When present, you MUST start your response with:
-         "WARNING: The test results have been truncated. Only showing the most recent entries. Some test data may not be visible."
-       - Only proceed with test result analysis after acknowledging the truncation
-
-    2. Test Result Filtering:
-       - Use filterByTestsResult parameter to filter test results:
-         * filterByTestsResult: 'failure' - Show only failed tests
-         * filterByTestsResult: 'success' - Show only successful tests
-       - When looking for failed tests, ALWAYS set filterByTestsResult to 'failure'
-       - When checking if tests are passing, set filterByTestsResult to 'success'
+    HOW THE OUTPUT WORKS:
+    - By default this returns a COMPACT list of only the non-passing tests (failed,
+      errored, or timed-out targets) with their metadata but WITHOUT the per-test
+      output/stdout. The response leads with a summary of total tests by result.
+      This is what you should reach for first when investigating CI failures.
+    - To see the full failure message / stdout for a specific test, use the
+      get_test_output tool with that test's name (or its bazel target path / class).
+      That keeps this list compact so every failing target stays visible.
+    - To widen the list, set filterByTestsResult: 'success' (passing only) or 'all'.
 
     Input options (EXACTLY ONE of these THREE options must be used):
 

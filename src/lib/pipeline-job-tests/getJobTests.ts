@@ -1,47 +1,84 @@
 import { getCircleCIClient } from '../../clients/client.js';
-import { Pipeline } from '../../clients/schemas.js';
+import { Pipeline, Test } from '../../clients/schemas.js';
 import { rateLimitedRequests } from '../rateLimitedRequests/index.js';
+import {
+  TestsResultFilter,
+  countByResult,
+  filterByResult,
+  matchesName,
+} from './testResult.js';
+
+export type JobTestsResult = {
+  /** Tests remaining after the result and name filters are applied. */
+  tests: Test[];
+  /** Total tests fetched before filtering, across all jobs. */
+  total: number;
+  /** Count of every fetched test by its raw result string. */
+  counts: Record<string, number>;
+};
+
+// A failed bazel suite can emit thousands of test.xml entries; page deep enough
+// that timed-out targets survive to be listed.
+const TEST_PAGINATION = { maxPages: 50, timeoutMs: 30000 };
 
 /**
- * Retrieves test metadata for a specific job or all jobs in the latest pipeline
- *
- * @param {Object} params - The parameters for the job tests retrieval
- * @param {string} params.projectSlug - The slug of the CircleCI project
- * @param {number} [params.pipelineNumber] - The pipeline number to fetch tests for
- * @param {number} [params.jobNumber] - The job number to fetch tests for
- * @param {string} [params.branch] - The branch to fetch tests for
- * @param {string} [params.filterByTestsResult] - The result of the tests to filter by
+ * Retrieves test metadata for a specific job or all jobs in the latest pipeline.
+ * `filterByTestsResult` defaults to `failure` (any non-passing test);
+ * `filterByTestName` is a substring matched against name/classname/file.
+ * Returns the filtered tests plus totals over the full unfiltered set.
  */
 export const getJobTests = async ({
   projectSlug,
   pipelineNumber,
   jobNumber,
   branch,
-  filterByTestsResult,
+  filterByTestsResult = 'failure',
+  filterByTestName,
 }: {
   projectSlug: string;
   pipelineNumber?: number;
   jobNumber?: number;
   branch?: string;
-  filterByTestsResult?: 'failure' | 'success';
-}) => {
-  const circleci = getCircleCIClient();
-  let pipeline: Pipeline | undefined;
+  filterByTestsResult?: TestsResultFilter;
+  filterByTestName?: string;
+}): Promise<JobTestsResult> => {
+  const allTests = await fetchAllTests({
+    projectSlug,
+    pipelineNumber,
+    jobNumber,
+    branch,
+  });
 
-  // If jobNumber is provided, fetch the tests for the specific job
-  if (jobNumber) {
-    const tests = await circleci.tests.getJobTests({
-      projectSlug,
-      jobNumber,
-    });
-
-    if (!filterByTestsResult) {
-      return tests;
-    }
-
-    return tests.filter((test) => test.result === filterByTestsResult);
+  let tests = filterByResult(allTests, filterByTestsResult);
+  if (filterByTestName) {
+    tests = tests.filter((test) => matchesName(test, filterByTestName));
   }
 
+  return { tests, total: allTests.length, counts: countByResult(allTests) };
+};
+
+const fetchAllTests = async ({
+  projectSlug,
+  pipelineNumber,
+  jobNumber,
+  branch,
+}: {
+  projectSlug: string;
+  pipelineNumber?: number;
+  jobNumber?: number;
+  branch?: string;
+}): Promise<Test[]> => {
+  const circleci = getCircleCIClient();
+
+  if (jobNumber) {
+    return circleci.tests.getJobTests({
+      projectSlug,
+      jobNumber,
+      options: TEST_PAGINATION,
+    });
+  }
+
+  let pipeline: Pipeline | undefined;
   if (pipelineNumber) {
     pipeline = await circleci.pipelines.getPipelineByNumber({
       projectSlug,
@@ -49,7 +86,6 @@ export const getJobTests = async ({
     });
   }
 
-  // If pipelineNumber is not provided, fetch the tests for the latest pipeline
   if (!pipeline) {
     const pipelines = await circleci.pipelines.getPipelines({
       projectSlug,
@@ -68,11 +104,9 @@ export const getJobTests = async ({
 
   const jobs = (
     await Promise.all(
-      workflows.map(async (workflow) => {
-        return await circleci.jobs.getWorkflowJobs({
-          workflowId: workflow.id,
-        });
-      }),
+      workflows.map((workflow) =>
+        circleci.jobs.getWorkflowJobs({ workflowId: workflow.id }),
+      ),
     )
   ).flat();
 
@@ -84,11 +118,11 @@ export const getJobTests = async ({
       }
 
       try {
-        const tests = await circleci.tests.getJobTests({
+        return await circleci.tests.getJobTests({
           projectSlug,
           jobNumber: job.job_number,
+          options: TEST_PAGINATION,
         });
-        return tests;
       } catch (error) {
         if (error instanceof Error && error.message.includes('404')) {
           console.error(`Job ${job.job_number} not found:`, error);
@@ -101,16 +135,18 @@ export const getJobTests = async ({
           );
           return [];
         }
+        // Drop one over-cap job's tests rather than failing the whole pipeline.
+        if (
+          error instanceof Error &&
+          /Maximum number of pages|Timeout reached/.test(error.message)
+        ) {
+          console.error(`Pagination cap hit for job ${job.job_number}:`, error);
+          return [];
+        }
         throw error;
       }
     }),
   );
 
-  const tests = testsArrays.flat();
-
-  if (!filterByTestsResult) {
-    return tests;
-  }
-
-  return tests.filter((test) => test.result === filterByTestsResult);
+  return testsArrays.flat();
 };

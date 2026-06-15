@@ -21,6 +21,7 @@ Use Cursor, Windsurf, Copilot, Claude, or any MCP-compatible client to interact 
 | [`get_build_failure_logs`](#get_build_failure_logs) | Retrieve detailed failure logs from CircleCI builds |
 | [`get_job_test_results`](#get_job_test_results) | Retrieve test metadata and results for CircleCI jobs |
 | [`get_latest_pipeline_status`](#get_latest_pipeline_status) | Get the status of the latest pipeline for a branch |
+| [`get_test_output`](#get_test_output) | Retrieve the full output for an individual test in a job |
 | [`list_artifacts`](#list_artifacts) | List artifacts produced by a CircleCI job |
 | [`list_component_versions`](#list_component_versions) | List all versions for a CircleCI component |
 | [`list_followed_projects`](#list_followed_projects) | List all CircleCI projects you're following |
@@ -783,15 +784,41 @@ Retrieves test metadata for CircleCI jobs, allowing you to analyze test results 
 3. **Using Local Project Context:**
    - Works from your local workspace by providing workspace root, git remote URL, and branch name
 
-The tool returns:
+By default the tool returns a **compact list of only the non-passing tests** (failed,
+errored, or timed-out targets), led by a summary of all tests by result. The per-test
+output/stdout is omitted so that no single chatty test can crowd out the others, so
+every failing target stays visible regardless of suite size.
 
-- Summary of all tests (total, successful, failed)
-- Detailed info on failed tests: name, class, file, error message, duration
-- List of successful tests with timing
-- Filter by test result
+To read the full output for a specific test, use the [`get_test_output`](#get_test_output)
+tool with that test's name.
+
+Parameters:
+
+- `filterByTestsResult`: `failure` (default — any non-passing test), `success` (passing
+  only), or `all`.
 
 > [!NOTE]
 > Test metadata must be configured in your CircleCI config. See [Collect Test Data](https://circleci.com/docs/collect-test-data/) for setup instructions.
+
+</details>
+
+<details>
+<summary id="get_test_output"><strong><code>get_test_output</code></strong></summary>
+
+Retrieves the full output (failure message / stdout) for an individual test in a CircleCI
+job. Use this after [`get_job_test_results`](#get_job_test_results) shows which tests
+failed, to drill into one target's output without pulling the whole job's results.
+
+Parameters:
+
+- `testName` (required): case-insensitive substring matched against each test's name,
+  classname, and file, so you can pass a test name, a class, or a bazel target path. If it
+  matches multiple tests, all matches are returned.
+- The job is located the same three ways as `get_job_test_results` (project slug + branch,
+  a CircleCI URL, or local project context).
+
+If the output is large it is written to a temporary file and a truncated preview is
+returned with the file path, so you can read the rest on disk.
 
 </details>
 

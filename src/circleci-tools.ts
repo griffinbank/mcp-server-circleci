@@ -7,6 +7,8 @@ import { getLatestPipelineStatusTool } from './tools/getLatestPipelineStatus/too
 import { getLatestPipelineStatus } from './tools/getLatestPipelineStatus/handler.js';
 import { getJobTestResultsTool } from './tools/getJobTestResults/tool.js';
 import { getJobTestResults } from './tools/getJobTestResults/handler.js';
+import { getTestOutputTool } from './tools/getTestOutput/tool.js';
+import { getTestOutput } from './tools/getTestOutput/handler.js';
 import { configHelper } from './tools/configHelper/handler.js';
 import { configHelperTool } from './tools/configHelper/tool.js';
 import { createPromptTemplate } from './tools/createPromptTemplate/handler.js';
@@ -42,6 +44,7 @@ export const CCI_TOOLS = [
   getFlakyTestLogsTool,
   getLatestPipelineStatusTool,
   getJobTestResultsTool,
+  getTestOutputTool,
   configHelperTool,
   createPromptTemplateTool,
   recommendPromptTemplateTestsTool,
@@ -74,6 +77,7 @@ export const CCI_HANDLERS = {
   find_flaky_tests: getFlakyTestLogs,
   get_latest_pipeline_status: getLatestPipelineStatus,
   get_job_test_results: getJobTestResults,
+  get_test_output: getTestOutput,
   config_helper: configHelper,
   create_prompt_template: createPromptTemplate,
   recommend_prompt_template_tests: recommendPromptTemplateTests,
