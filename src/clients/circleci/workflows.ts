@@ -1,11 +1,11 @@
-import { Workflow, RerunWorkflow } from '../schemas.js';
+import { Workflow, RerunWorkflow, ApproveJob } from '../schemas.js';
 import { HTTPClient } from './httpClient.js';
 import { defaultPaginationOptions } from './index.js';
 import { z } from 'zod';
 
 const WorkflowResponseSchema = z.object({
   items: z.array(Workflow),
-  next_page_token: z.string().nullable(),
+  next_page_token: z.string().nullable().optional(),
 });
 
 export class WorkflowsAPI {
@@ -67,7 +67,7 @@ export class WorkflowsAPI {
 
       pageCount++;
       allWorkflows.push(...result.items);
-      nextPageToken = result.next_page_token;
+      nextPageToken = result.next_page_token ?? null;
     } while (nextPageToken);
 
     return allWorkflows;
@@ -113,6 +113,31 @@ export class WorkflowsAPI {
     const parsedResult = RerunWorkflow.safeParse(rawResult);
     if (!parsedResult.success) {
       throw new Error('Failed to parse workflow response');
+    }
+
+    return parsedResult.data;
+  }
+
+  /**
+   * Approve a pending approval (hold) job in a workflow.
+   * @param workflowId The workflow containing the approval job
+   * @param approvalRequestId The approval job's approval_request_id
+   * @throws Error if the request fails or the response can't be parsed
+   */
+  async approveJob({
+    workflowId,
+    approvalRequestId,
+  }: {
+    workflowId: string;
+    approvalRequestId: string;
+  }): Promise<ApproveJob> {
+    const rawResult = await this.client.post<unknown>(
+      `/workflow/${workflowId}/approve/${approvalRequestId}`,
+      {},
+    );
+    const parsedResult = ApproveJob.safeParse(rawResult);
+    if (!parsedResult.success) {
+      throw new Error('Failed to parse approve job response');
     }
 
     return parsedResult.data;

@@ -1,11 +1,16 @@
-import { Job, Artifact, PaginatedArtifactResponse } from '../schemas.js';
+import {
+  Job,
+  WorkflowJob,
+  Artifact,
+  PaginatedArtifactResponse,
+} from '../schemas.js';
 import { HTTPClient } from './httpClient.js';
 import { defaultPaginationOptions } from './index.js';
 import { z } from 'zod';
 
 const WorkflowJobResponseSchema = z.object({
-  items: z.array(Job),
-  next_page_token: z.string().nullable(),
+  items: z.array(WorkflowJob),
+  next_page_token: z.string().nullable().optional(),
 });
 
 export class JobsAPI {
@@ -110,14 +115,14 @@ export class JobsAPI {
       maxPages?: number;
       timeoutMs?: number;
     };
-  }): Promise<Job[]> {
+  }): Promise<WorkflowJob[]> {
     const {
       maxPages = defaultPaginationOptions.maxPages,
       timeoutMs = defaultPaginationOptions.timeoutMs,
     } = options;
 
     const startTime = Date.now();
-    const allJobs: Job[] = [];
+    const allJobs: WorkflowJob[] = [];
     let nextPageToken: string | null = null;
     let pageCount = 0;
 
@@ -143,7 +148,7 @@ export class JobsAPI {
 
       pageCount++;
       allJobs.push(...result.items);
-      nextPageToken = result.next_page_token;
+      nextPageToken = result.next_page_token ?? null;
     } while (nextPageToken);
 
     return allJobs;

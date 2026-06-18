@@ -13,6 +13,7 @@ Use Cursor, Windsurf, Copilot, Claude, or any MCP-compatible client to interact 
 | Tool | Description |
 |------|-------------|
 | [`analyze_diff`](#analyze_diff) | Analyze git diffs against cursor rules for violations |
+| [`approve_job`](#approve_job) | Approve a pending approval (hold) job in a workflow |
 | [`config_helper`](#config_helper) | Validate and get guidance for your CircleCI configuration |
 | [`create_prompt_template`](#create_prompt_template) | Generate structured prompt templates for AI applications |
 | [`download_usage_api_data`](#download_usage_api_data) | Download usage data from the CircleCI Usage API |
@@ -648,6 +649,25 @@ https://github.com/user-attachments/assets/3c765985-8827-442a-a8dc-5069e01edb74
 </details>
 
 ## Tool Details
+
+<details>
+<summary id="approve_job"><strong><code>approve_job</code></strong></summary>
+
+Approves a pending approval ("hold") job in a CircleCI workflow, so a workflow paused on
+a manual-approval gate can continue (for example, after a PR's checks have passed).
+
+Finds the on-hold approval jobs in scope and approves each one. By default it approves
+every on-hold approval job found; pass `jobName` to restrict to approval jobs whose name
+contains that substring (e.g. "hold", "deploy"). If nothing is on hold, it reports that
+and approves nothing.
+
+Scope follows the input: a workflow URL approves holds in that one workflow; a
+branch/pipeline approves holds across all workflows of the latest (or specified) pipeline.
+
+The job is located the same three ways as the other tools (project slug + branch, a
+CircleCI URL, or local project context).
+
+</details>
 
 <details>
 <summary id="analyze_diff"><strong><code>analyze_diff</code></strong></summary>

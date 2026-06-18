@@ -102,6 +102,20 @@ const JobSchema = z.object({
   id: z.string(),
 });
 
+// GET /workflow/{id}/job carries approval fields the bare Job schema omits.
+const WorkflowJobSchema = z.object({
+  id: z.string(),
+  job_number: z.number().optional(),
+  name: z.string().optional(),
+  type: z.string().optional(),
+  status: z.string().optional(),
+  approval_request_id: z.string().optional(),
+});
+
+const ApproveJobSchema = z.object({
+  message: z.string(),
+});
+
 const JobDetailsSchema = z.object({
   build_num: z.number(),
   steps: z.array(
@@ -293,7 +307,7 @@ export type Project = z.infer<typeof ProjectSchema>;
 
 export const PaginatedPipelineResponseSchema = z.object({
   items: z.array(Pipeline),
-  next_page_token: z.string().nullable(),
+  next_page_token: z.string().nullable().optional(),
 });
 export type PaginatedPipelineResponse = z.infer<
   typeof PaginatedPipelineResponseSchema
@@ -304,6 +318,12 @@ export type Workflow = z.infer<typeof WorkflowSchema>;
 
 export const Job = JobSchema;
 export type Job = z.infer<typeof JobSchema>;
+
+export const WorkflowJob = WorkflowJobSchema;
+export type WorkflowJob = z.infer<typeof WorkflowJobSchema>;
+
+export const ApproveJob = ApproveJobSchema;
+export type ApproveJob = z.infer<typeof ApproveJobSchema>;
 
 export const JobDetails = JobDetailsSchema;
 export type JobDetails = z.infer<typeof JobDetailsSchema>;
