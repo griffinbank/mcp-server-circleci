@@ -11,6 +11,8 @@ import { getTestOutputTool } from './tools/getTestOutput/tool.js';
 import { getTestOutput } from './tools/getTestOutput/handler.js';
 import { approveJobTool } from './tools/approveJob/tool.js';
 import { approveJob } from './tools/approveJob/handler.js';
+import { watchPipelineTool } from './tools/watchPipeline/tool.js';
+import { watchPipeline } from './tools/watchPipeline/handler.js';
 import { configHelper } from './tools/configHelper/handler.js';
 import { configHelperTool } from './tools/configHelper/tool.js';
 import { createPromptTemplate } from './tools/createPromptTemplate/handler.js';
@@ -48,6 +50,7 @@ export const CCI_TOOLS = [
   getJobTestResultsTool,
   getTestOutputTool,
   approveJobTool,
+  watchPipelineTool,
   configHelperTool,
   createPromptTemplateTool,
   recommendPromptTemplateTestsTool,
@@ -82,6 +85,7 @@ export const CCI_HANDLERS = {
   get_job_test_results: getJobTestResults,
   get_test_output: getTestOutput,
   approve_job: approveJob,
+  watch_pipeline: watchPipeline,
   config_helper: configHelper,
   create_prompt_template: createPromptTemplate,
   recommend_prompt_template_tests: recommendPromptTemplateTests,

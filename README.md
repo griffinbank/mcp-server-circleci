@@ -31,6 +31,7 @@ Use Cursor, Windsurf, Copilot, Claude, or any MCP-compatible client to interact 
 | [`run_evaluation_tests`](#run_evaluation_tests) | Run evaluation tests on a CircleCI pipeline |
 | [`run_pipeline`](#run_pipeline) | Trigger a pipeline to run |
 | [`run_rollback_pipeline`](#run_rollback_pipeline) | Trigger a rollback for a project |
+| [`watch_pipeline`](#watch_pipeline) | Wait for a branch's latest pipeline to finish |
 
 ## Installation
 
@@ -1011,6 +1012,29 @@ Triggers a rollback for a CircleCI project. The tool interactively guides you th
    - **Pipeline Rollback:** triggers the rollback pipeline
    - **Workflow Rerun:** reruns a previous workflow using its workflow ID
 7. **Confirmation** — summarizes and confirms before execution
+
+</details>
+
+<details>
+<summary id="watch_pipeline"><strong><code>watch_pipeline</code></strong></summary>
+
+Waits for a branch's latest CircleCI pipeline to finish, polling its workflows until none
+are still running (or a timeout elapses), then returns each workflow's final status. Use
+this instead of [`get_latest_pipeline_status`](#get_latest_pipeline_status) when you want
+to block until CI is done (for example, after pushing).
+
+- A workflow that is `on_hold` counts as done: it is waiting on a manual approval and will
+  not progress on its own. Use [`approve_job`](#approve_job) to release it, then watch again.
+- If the timeout elapses while CI is still running, the current status is returned with a
+  note; call the tool again to keep watching.
+
+Parameters:
+
+- `timeoutSeconds`: how long to poll before returning (default 120, max 600).
+- `pollIntervalSeconds`: seconds between checks (default 10).
+
+The branch is located the same three ways as the other tools (project slug + branch, a
+CircleCI URL, or local project context).
 
 </details>
 
